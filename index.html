@@ -142,16 +142,27 @@ nav button.active{color:var(--leaf)}
 
 <!-- ================= MÀN HÌNH KẾT NỐI ================= -->
 <section id="connectView" class="connect" style="display:none">
+  <button class="btn ghost sm" id="btnBack" style="display:none;margin-bottom:8px">← Quay lại</button>
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0f3d2e"/><path d="M32 12c8 10 14 17 14 25a14 14 0 0 1-28 0c0-8 6-15 14-25z" fill="#5aa6f0"/><path d="M32 50V34m0 6c-5 0-8-3-8-7 5 0 8 3 8 7zm0-3c4 0 7-3 7-6-4 0-7 3-7 6z" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
   <h1>Tưới cây</h1>
-  <p class="muted" style="margin-top:0">Kết nối tới MQTT broker mà ESP8266 đang dùng.</p>
+  <p class="muted" style="margin-top:0">Quét mã QR dán trên thiết bị để thêm vào app.</p>
   <div class="card">
-    <label class="f"><span>Broker WebSocket URL</span><input class="in" id="cfUrl" placeholder="wss://xxxx.s1.eu.hivemq.cloud:8884/mqtt" autocomplete="off"></label>
+    <button class="btn primary block" id="btnScan">Quét mã QR trên thiết bị</button>
+    <div id="scanBox" style="display:none;margin-top:12px"><div id="qrReader"></div><button class="btn ghost block sm" id="btnScanStop" style="margin-top:8px">Dừng quét</button></div>
+    <div class="inline" style="margin-top:10px"><button class="btn ghost" id="btnScanFile">Chọn ảnh QR</button><button class="btn ghost" id="btnPaste">Dán mã</button></div>
+    <input type="file" id="qrFile" accept="image/*" style="display:none"><div id="qrReaderFile" style="display:none"></div>
+    <div id="pasteBox" style="display:none;margin-top:10px"><textarea class="in" id="pasteTxt" rows="3" placeholder='Dán nội dung mã QR {"v":1,...}'></textarea><button class="btn block sm" id="btnPasteOk" style="margin-top:8px">Thêm thiết bị</button></div>
+  </div>
+  <div class="card" id="devListCard" style="display:none"><h3>Thiết bị đã thêm</h3><div id="devList"></div></div>
+  <div class="card">
+    <details><summary class="muted" style="cursor:pointer">Nhập thủ công (kỹ thuật viên)</summary>
+    <div style="height:12px"></div>
+    <label class="f"><span>Broker WebSocket URL</span><input class="in" id="cfUrl" placeholder="wss://xxxx.emqxsl.com:8084/mqtt" autocomplete="off"></label>
     <label class="f"><span>Tên đăng nhập</span><input class="in" id="cfUser" autocomplete="username"></label>
     <label class="f"><span>Mật khẩu</span><input class="in" id="cfPass" type="password" autocomplete="current-password"></label>
     <label class="f"><span>Mã thiết bị (Device ID)</span><input class="in" id="cfDev" placeholder="vd: tc-a1b2c3" autocomplete="off"></label>
-    <div class="hint">Mã thiết bị in trên Serial Monitor khi ESP8266 khởi động. Thông tin chỉ lưu trên điện thoại này.</div>
-    <button class="btn primary block" id="btnConnect">Kết nối</button>
+    <button class="btn block" id="btnConnect">Kết nối</button>
+    </details>
     <div class="sep">hoặc</div>
     <button class="btn ghost block" id="btnDemo">Dùng thử chế độ Demo (giả lập thiết bị)</button>
   </div>
@@ -163,7 +174,7 @@ nav button.active{color:var(--leaf)}
 <header>
   <div class="hrow">
     <div>
-      <div class="dev" id="hName">—</div>
+      <div class="dev" id="hName" style="cursor:pointer" title="Đổi thiết bị">—</div>
       <div class="sub" id="hClock">--:--</div>
     </div>
     <span class="pill" id="hConn"><span class="dot"></span><span id="hConnTxt">Đang kết nối</span></span>
@@ -249,15 +260,29 @@ nav button.active{color:var(--leaf)}
       <button class="btn block" id="btnWifi">Gửi cấu hình Wi-Fi</button>
     </div>
     <div class="card">
+      <h3>Firmware</h3>
+      <div class="muted">Phiên bản <b id="sFw2">—</b> · <span id="sSigned">—</span></div>
+      <div class="muted" id="sOta" style="margin-top:4px"></div>
+      <div style="height:10px"></div>
+      <label class="f"><span>Link file firmware (.bin đã ký)</span><input class="in" id="sOtaUrl" placeholder="https://github.com/…/releases/download/v3.0.1/tuoicay.bin" autocomplete="off"></label>
+      <label class="f"><span>Phiên bản</span><input class="in" id="sOtaVer" placeholder="3.0.1" autocomplete="off"></label>
+      <button class="btn block" id="btnOta">Cập nhật firmware</button>
+      <div class="hint" style="margin-top:8px">Thiết bị chỉ cài bản có chữ ký của nhà sản xuất và chỉ khi bơm đang nghỉ. Mất khoảng 1 phút, thiết bị tự khởi động lại.</div>
+    </div>
+    <div class="card">
+      <div class="row"><h3 style="margin:0">Nhật ký thiết bị</h3><button class="btn sm" id="btnLog">Tải nhật ký</button></div>
+      <div class="log" id="devLog" style="margin-top:10px">Chưa tải.</div>
+    </div>
+    <div class="card">
       <h3>Kết nối app</h3>
       <div class="muted" id="sConnInfo"></div>
       <div style="height:10px"></div>
       <div class="muted">Firmware: <b id="sFw">—</b> · ID: <b id="sId">—</b></div>
       <div style="height:12px"></div>
-      <button class="btn ghost block" id="btnLogout">Ngắt kết nối / đổi broker</button>
+      <button class="btn ghost block" id="btnLogout">Đổi / thêm thiết bị</button>
     </div>
     <div class="card">
-      <h3>Nhật ký</h3>
+      <h3>Nhật ký app</h3>
       <div class="log" id="evLog"></div>
     </div>
   </section>
@@ -323,7 +348,7 @@ const store = {
 const S = {
   conn: null, link: null, online: false, demo: false,
   state: null, stateAt: 0, schedules: [], pending: {}, selPreset: 300, editing: null,
-  log: []
+  log: [], stale: false
 };
 
 /* ---------- tiện ích ---------- */
@@ -418,7 +443,7 @@ class DemoLink {
     const now = Date.now(), el = this.running() ? (now - this.runStart)/1000 : 0;
     this.emit('state', { pump: this.running() ? 1 : 0, state: this.st, mode: this.st === 'RUN_MANUAL' ? 'MANUAL' : 'AUTO', fault: this.fault,
       elapsed: Math.floor(el), remaining: this.running() ? Math.max(0, Math.ceil(this.runDur - el)) : 0, water: 1,
-      maxRuntime: this.cfg.maxRuntime, last: this.last, time: Math.floor(now/1000), tz: this.cfg.tz, name: this.cfg.name, fw: '1.0.0-demo', rssi: -58 });
+      maxRuntime: this.cfg.maxRuntime, last: this.last, time: Math.floor(now/1000), tz: this.cfg.tz, name: this.cfg.name, fw: this.fw || '3.0.0-demo', rssi: -58, signed: 1, ota: this.otaRes || undefined });
   }
   pubSched(){ this.emit('schedules', { items: this.items }); }
   start_(state, sec){ if (!this.running()) this.runStart = Date.now(); else this.runStart = Date.now(); this.runDur = Math.min(sec, this.cfg.maxRuntime); this.st = state; this.src = state === 'RUN_MANUAL' ? 'MANUAL' : 'AUTO'; }
@@ -449,6 +474,8 @@ class DemoLink {
         case 'config_set': Object.assign(this.cfg, o); delete this.cfg.id; delete this.cfg.op; this.persist(); break;
         case 'wifi_set': ok = !!o.ssid; err = ok ? null : 'SSID trống'; break;
         case 'ping': break;
+        case 'log_get': { const t = Math.floor(Date.now()/1000); this.emit('log', { items: [ (t-3600) + ' 1 BOOT 3.0.0 reset=Power On', (t-3590) + ' 11 TLS MFLN co - buffer 1 KB', (t-1800) + ' 1801 BOM ON RUN_AUTO 300s', (t-1500) + ' 2101 BOM OFF AUTO sau 300s' ] }); break; }
+        case 'ota': if (this.running()){ ok = false; err = 'PUMP_RUNNING'; break; } this.otaRes = 'dang tai ' + (o.ver || '?'); setTimeout(() => { this.fw = o.ver || this.fw; this.otaRes = 'OTA ' + (o.ver || '') + ' xong'; this.pubState(); }, 2500); break;
         default: ok = false; err = 'op không hỗ trợ';
       }
       this.emit('ack', { id: o.id, ok, err });
@@ -463,13 +490,21 @@ function onMsg(sub, txt){
   if (sub === 'online'){ S.online = txt === '1'; logEv('Thiết bị ' + (S.online ? 'Online' : 'Offline')); render(); return; }
   let j; try{ j = JSON.parse(txt); }catch(e){ return; }
   if (sub === 'state'){
-    const was = S.state; S.state = j; S.stateAt = Date.now();
+    const was = S.stale ? null : S.state; S.state = j; S.stateAt = Date.now(); S.stale = false; saveCache();
     if (!was || was.state !== j.state) logEv('Bơm: ' + j.state + (j.fault !== 'NONE' ? ' · lỗi ' + j.fault : ''));
     render();
-  } else if (sub === 'schedules'){ S.schedules = (j.items || []).slice().sort((a,b)=>(a.h*60+a.m)-(b.h*60+b.m)); renderSched(); render(); }
+  } else if (sub === 'schedules'){ S.schedules = (j.items || []).slice().sort((a,b)=>(a.h*60+a.m)-(b.h*60+b.m)); saveCache(); renderSched(); render(); }
+  else if (sub === 'log'){
+    const tz = (S.state && S.state.tz) || 0;
+    $('devLog').textContent = (j.items || []).map(l => { const m = l.match(/^(\d+) (\d+) (.*)$/); if (!m) return l;
+      const ts = +m[1]; let when;
+      if (ts > 0){ const d = new Date((ts + tz*60)*1000); when = pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth()+1) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+      else when = 'uptime ' + m[2] + 's';
+      return when + '  ' + m[3]; }).reverse().join('\n') || 'Trống.';
+  }
   else if (sub === 'ack'){
     const p = S.pending[j.id]; if (!p) return; clearTimeout(p.t); delete S.pending[j.id];
-    if (j.ok){ p.okMsg && toast(p.okMsg); } else { toast('Thiết bị từ chối: ' + (j.err || 'lỗi')); }
+    if (j.ok){ p.okMsg && toast(p.okMsg); p.after && p.after(); } else { toast('Thiết bị từ chối: ' + (j.err || 'lỗi')); }
     logEv((j.ok ? '✓ ' : '✗ ') + p.op + (j.err ? ' (' + j.err + ')' : ''));
   }
 }
@@ -483,12 +518,12 @@ function onStatus(st, detail){
 }
 
 /* ---------- gửi lệnh có chờ ack ---------- */
-function cmd(op, extra, okMsg){
+function cmd(op, extra, okMsg, after){
   if (!S.link) return;
   if (!S.demo && !S.online){ toast('Thiết bị đang Offline'); return; }
   const id = uid(), o = Object.assign({ id, op }, extra || {});
   if (!S.link.send(o)){ toast('Chưa kết nối broker'); return; }
-  S.pending[id] = { op, okMsg, t: setTimeout(() => { delete S.pending[id]; toast('Thiết bị không phản hồi'); logEv('⏱ ' + op + ' hết thời gian chờ'); }, 8000) };
+  S.pending[id] = { op, okMsg, after, t: setTimeout(() => { delete S.pending[id]; toast('Thiết bị không phản hồi'); logEv('⏱ ' + op + ' hết thời gian chờ'); }, 8000) };
 }
 
 /* ---------- vẽ giao diện ---------- */
@@ -511,6 +546,9 @@ function render(){
   $('kRssi').textContent = st.rssi ? st.rssi + ' dBm' : '—';
   $('mMode').textContent = st.pump ? st.mode : 'Bơm OFF'; $('mMode').className = 'chip ' + (st.pump ? (st.mode === 'MANUAL' ? 'manual' : 'auto') : '');
   $('sFw').textContent = st.fw || '—';
+  $('sFw2').textContent = st.fw || '—';
+  $('sSigned').textContent = st.signed ? 'đã ký số' : 'CHƯA KÝ – thiết bị không nhận OTA';
+  $('sOta').textContent = st.ota ? 'Cập nhật gần nhất: ' + st.ota : '';
   tick();
 }
 function lastTxt(l){
@@ -529,6 +567,7 @@ function tick(){
   $('ringSmall').textContent = st.pump ? 'còn lại' : 'Bơm đang nghỉ';
   $('mBar').style.width = (st.pump && tot ? (el/tot*100) : 0) + '%';
   $('mEl').textContent = mmss(el); $('mRem').textContent = mmss(rem);
+  if (S.stale){ $('ringBig').textContent = '…'; $('ringSmall').textContent = 'đang cập nhật'; $('pumpTxt').textContent = '…'; $('mBar').style.width = '0%'; }
   const busy = !(S.demo || S.online);
   ['mOn','mOff','qOn','qOff'].forEach(id => $(id).disabled = busy);
 }
@@ -577,14 +616,77 @@ function fillSettings(){
   const tz = $('sTz'); if (!tz.options.length){ for (let m = -720; m <= 840; m += 30){ const o = document.createElement('option'); o.value = m; const h = Math.floor(Math.abs(m)/60), mm = Math.abs(m)%60; o.textContent = 'UTC' + (m<0?'−':'+') + pad(h) + ':' + pad(mm) + (m===420?' (Việt Nam)':''); tz.appendChild(o); } }
   tz.value = st.tz != null ? st.tz : 420;
   $('sMax').value = Math.round((st.maxRuntime || 900)/60);
-  $('sConnInfo').textContent = S.demo ? 'Đang ở chế độ Demo: thiết bị giả lập ngay trong app.' : 'Broker: ' + (store.get('tc_cfg',{}).url || '');
-  $('sId').textContent = S.demo ? 'demo' : (store.get('tc_cfg',{}).dev || '—');
+  const cur = devs.cur();
+  $('sConnInfo').textContent = S.demo ? 'Đang ở chế độ Demo: thiết bị giả lập ngay trong app.' : 'Broker: ' + (cur ? cur.u : '');
+  $('sId').textContent = S.demo ? 'demo' : (cur ? cur.d : '—');
 }
 
+/* ---------- thiết bị đã ghép nối (lưu trên điện thoại) ---------- */
+const devs = {
+  all(){
+    let a = store.get('tc_devices', null);
+    if (!a){ const c = store.get('tc_cfg', null); a = c && c.dev ? [{ d: c.dev, u: c.url, n: c.user, p: c.pass }] : []; store.set('tc_devices', a); }  // chuyển dữ liệu bản cũ
+    return a;
+  },
+  save(a){ store.set('tc_devices', a); },
+  cur(){ const id = store.get('tc_cur', null), a = devs.all(); return a.find(x => x.d === id) || a[0] || null; },
+  add(x){ const a = devs.all().filter(y => y.d !== x.d); a.push(x); devs.save(a); store.set('tc_cur', x.d); },
+  del(id){ devs.save(devs.all().filter(y => y.d !== id)); store.del('tc_last_' + id); if (store.get('tc_cur', null) === id) store.del('tc_cur'); }
+};
+/* trạng thái gần nhất của từng thiết bị – hiện ngay khi mở app, trước khi kết nối xong */
+function saveCache(){ if (S.demo || !S.cfgDev) return; store.set('tc_last_' + S.cfgDev, { state: S.state, schedules: S.schedules, at: S.stateAt || Date.now() }); }
+function loadCache(id){
+  const c = store.get('tc_last_' + id, null); if (!c) return;
+  S.state = c.state || null; S.stateAt = c.at || Date.now(); S.schedules = c.schedules || []; S.stale = !!S.state;
+}
+function parsePair(txt){
+  let j; try{ j = JSON.parse(String(txt).trim()); }catch(e){ return null; }
+  if (!j || j.v !== 1 || !/^wss?:\/\//.test(j.u || '') || !/^tc-[0-9a-f]{6}$/i.test(j.d || '') || !j.n || !j.p) return null;
+  return { d: j.d, u: j.u, n: j.n, p: j.p };
+}
+function connectDevice(x){
+  store.set('tc_cur', x.d); store.set('tc_mode', 'mqtt');
+  startLink({ url: x.u, user: x.n, pass: x.p, dev: x.d }, false);
+  loadCache(x.d); stopScan(); showMain();   // vào thẳng Tổng quan, kết nối chạy nền
+}
+function addPaired(txt){
+  const x = parsePair(txt);
+  if (!x){ toast('Mã QR không phải của thiết bị tưới cây'); return false; }
+  devs.add(x); stopScan(); toast('Đã thêm ' + x.d); connectDevice(x); return true;
+}
+function renderDevList(){
+  const a = devs.all(), cur = devs.cur();
+  $('devListCard').style.display = a.length ? 'block' : 'none';
+  $('devList').innerHTML = a.map(x => `<div class="sched"><div class="info" data-open="${x.d}"><b>${x.d}</b>${cur && cur.d === x.d ? ' <span class="chip auto">đang dùng</span>' : ''}<div class="muted">${x.u.replace(/^wss?:\/\//, '').split(':')[0]}</div></div><button class="btn sm ghost" data-del="${x.d}">Xóa</button></div>`).join('');
+}
+let scanner = null, pairDone = false;
+function loadScript(src){ return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); }); }
+async function qrLib(){ if (!window.Html5Qrcode) await loadScript('vendor/html5-qrcode.min.js'); return window.Html5Qrcode; }
+async function startScan(){
+  try{
+    const Q = await qrLib(); pairDone = false;
+    $('scanBox').style.display = 'block';
+    scanner = new Q('qrReader');
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 230 }, txt => { if (!pairDone) pairDone = addPaired(txt); });
+  }catch(e){ stopScan(); toast('Không mở được camera – dùng "Chọn ảnh QR" hoặc "Dán mã"'); }
+}
+function stopScan(){
+  const sc = scanner; scanner = null;
+  if (sc){ Promise.resolve().then(() => sc.stop()).catch(() => {}).then(() => { try{ sc.clear(); }catch(e){} }); }
+  $('scanBox').style.display = 'none';
+}
+$('qrFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try{ const Q = await qrLib(); const txt = await new Q('qrReaderFile').scanFile(f, false); addPaired(txt); }
+  catch(err){ toast('Không đọc được mã QR trong ảnh'); }
+  e.target.value = '';
+});
+let otaArmed = 0;
+
 /* ---------- khởi động ---------- */
-function showMain(){ $('connectView').style.display = 'none'; $('mainView').style.display = 'block'; render(); renderSched(); }
+function showMain(){ $('connectView').style.display = 'none'; $('mainView').style.display = 'block'; go('home'); render(); renderSched(); }
 function startLink(cfg, demo){
-  S.demo = demo; S.state = null; S.schedules = []; S.online = demo;
+  S.demo = demo; S.state = null; S.schedules = []; S.online = demo; S.stale = false;
   if (S.link) S.link.stop();
   S.link = demo ? new DemoLink(onMsg, onStatus) : new MqttLink(cfg, onMsg, onStatus);
   S.cfgDev = demo ? 'Demo' : cfg.dev;
@@ -592,13 +694,18 @@ function startLink(cfg, demo){
   Promise.resolve(S.link.start()).catch(e => onStatus('error', e.message));
 }
 function showConnect(){
-  const c = store.get('tc_cfg', {});
-  $('cfUrl').value = c.url || ''; $('cfUser').value = c.user || ''; $('cfPass').value = c.pass || ''; $('cfDev').value = c.dev || '';
+  const c = devs.cur() || {};
+  $('cfUrl').value = c.u || ''; $('cfUser').value = c.n || ''; $('cfPass').value = c.p || ''; $('cfDev').value = c.d || '';
+  renderDevList();
+  $('btnBack').style.display = S.link ? 'block' : 'none';
   $('mainView').style.display = 'none'; $('connectView').style.display = 'block';
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,input,[data-edit]'); if (!t) return;
+  if (e.target.closest('#hName')){ showConnect(); return; }   // đổi/thêm thiết bị, vẫn giữ kết nối hiện tại
+  const t = e.target.closest('button,input,[data-edit],[data-open],[data-del]'); if (!t) return;
+  if (t.dataset.open){ const x = devs.all().find(y => y.d === t.dataset.open); if (x) connectDevice(x); return; }
+  if (t.dataset.del){ devs.del(t.dataset.del); renderDevList(); toast('Đã xóa ' + t.dataset.del + ' khỏi app'); return; }
   if (t.dataset.v) return go(t.dataset.v);
   if (t.dataset.s){ S.selPreset = +t.dataset.s; renderPresets(); return; }
   if (t.dataset.d != null && t.closest('#shDays')){ shDays ^= 1 << +t.dataset.d; drawDays(); return; }
@@ -606,12 +713,27 @@ document.addEventListener('click', e => {
   if (t.dataset.tog){ const items = S.schedules.map(s => s.id == t.dataset.tog ? Object.assign({}, s, { en: t.checked ? 1 : 0 }) : s); pushSchedules(items, t.checked ? 'Đã bật lịch' : 'Đã tắt lịch'); return; }
   switch (t.id){
     case 'btnConnect': {
-      const cfg = { url: $('cfUrl').value.trim(), user: $('cfUser').value.trim(), pass: $('cfPass').value, dev: $('cfDev').value.trim() };
-      if (!/^wss?:\/\//.test(cfg.url) || !cfg.dev){ toast('Nhập URL dạng wss://… và mã thiết bị'); return; }
-      store.set('tc_cfg', cfg); store.set('tc_mode', 'mqtt'); startLink(cfg, false); break;
+      const x = { u: $('cfUrl').value.trim(), n: $('cfUser').value.trim(), p: $('cfPass').value, d: $('cfDev').value.trim() };
+      if (!/^wss?:\/\//.test(x.u) || !x.d){ toast('Nhập URL dạng wss://… và mã thiết bị'); return; }
+      devs.add(x); connectDevice(x); break;
+    }
+    case 'btnScan': startScan(); break;
+    case 'btnScanStop': stopScan(); break;
+    case 'btnScanFile': $('qrFile').click(); break;
+    case 'btnPaste': $('pasteBox').style.display = $('pasteBox').style.display === 'none' ? 'block' : 'none'; break;
+    case 'btnPasteOk': addPaired($('pasteTxt').value); break;
+    case 'btnLog': $('devLog').textContent = 'Đang tải…'; cmd('log_get', { n: 15 }); break;
+    case 'btnOta': {
+      const url = $('sOtaUrl').value.trim(), ver = $('sOtaVer').value.trim();
+      if (!/^https?:\/\//.test(url)){ toast('Nhập link https://… tới file .bin'); return; }
+      if (S.state && S.state.pump){ toast('Đang tưới – chờ bơm tắt rồi cập nhật'); return; }
+      if (Date.now() - otaArmed > 4000){ otaArmed = Date.now(); t.textContent = 'Nhấn lần nữa để xác nhận cập nhật'; setTimeout(() => { t.textContent = 'Cập nhật firmware'; }, 4000); return; }
+      otaArmed = 0; t.textContent = 'Cập nhật firmware';
+      cmd('ota', { url, ver: ver || '?' }, 'Thiết bị đang tải firmware…'); break;
     }
     case 'btnDemo': store.set('tc_mode', 'demo'); startLink(null, true); break;
-    case 'btnLogout': if (S.link) S.link.stop(); S.link = null; store.del('tc_mode'); showConnect(); break;
+    case 'btnLogout': showConnect(); break;
+    case 'btnBack': stopScan(); showMain(); break;
     case 'mOn': cmd('pump_on', { sec: S.selPreset }, 'Đã bật bơm ' + durTxt(S.selPreset)); break;
     case 'qOn': cmd('pump_on', { sec: 300 }, 'Đã bật bơm 5 phút'); break;
     case 'mOff': case 'qOff': cmd('pump_off', null, 'Đã tắt bơm'); break;
@@ -637,7 +759,7 @@ document.addEventListener('click', e => {
     case 'btnSaveCfg': {
       const mx = Math.round(+$('sMax').value * 60);
       if (!(mx >= 60 && mx <= 3600)){ toast('Thời gian tối đa từ 1 đến 60 phút'); return; }
-      cmd('config_set', { name: $('sName').value.trim() || 'Tưới cây', tz: +$('sTz').value, maxRuntime: mx }, 'Đã lưu cài đặt'); break;
+      cmd('config_set', { name: $('sName').value.trim() || 'Tưới cây', tz: +$('sTz').value, maxRuntime: mx }, 'Đã lưu cài đặt', () => go('home')); break;
     }
     case 'btnWifi': {
       const ssid = $('sSsid').value.trim(); if (!ssid){ toast('Nhập SSID'); return; }
@@ -652,7 +774,7 @@ setInterval(() => { if (S.state) render(); }, 15000);
 (function boot(){
   const mode = store.get('tc_mode', null);
   if (mode === 'demo') startLink(null, true);
-  else if (mode === 'mqtt' && store.get('tc_cfg', null)){ showConnect(); startLink(store.get('tc_cfg'), false); }
+  else if (devs.cur()) connectDevice(devs.cur());   // có thiết bị đã lưu → mở thẳng Tổng quan
   else showConnect();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
 })();
