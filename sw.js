@@ -1,7 +1,7 @@
 // Service worker: cache giao diện để app mở được cả khi mạng chập chờn.
 // Dữ liệu thiết bị luôn đi qua MQTT, không cache.
-const CACHE = 'tuoicay-v4';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './vendor/mqtt.min.js', './vendor/html5-qrcode.min.js'];
+const CACHE = 'tuoicay-v6';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './garden.jpg', './vendor/mqtt.min.js', './vendor/html5-qrcode.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

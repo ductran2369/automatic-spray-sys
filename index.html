@@ -135,6 +135,13 @@ nav button.active{color:var(--leaf)}
 .sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:16px 0}
 .sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--line)}
 .log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:150px;overflow:auto;background:var(--bg);border-radius:12px;padding:8px 10px;color:var(--muted);white-space:pre-wrap}
+
+/* ảnh vườn */
+.photo{position:relative;border-radius:var(--r);overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow);aspect-ratio:16/9;background:var(--line)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;color:#fff;font-weight:700;font-size:17px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.sharebox{margin-top:10px;display:none}
+.sharebox .in{font-size:12px}
 </style>
 </head>
 <body>
@@ -186,6 +193,7 @@ nav button.active{color:var(--leaf)}
 
   <!-- DASHBOARD -->
   <section class="view active" id="v-home">
+    <div class="photo"><img src="garden.jpg" alt="" loading="lazy"></div>
     <div class="card">
       <div class="hero">
         <div class="ring">
@@ -217,6 +225,7 @@ nav button.active{color:var(--leaf)}
 
   <!-- MANUAL -->
   <section class="view" id="v-manual">
+    <div class="photo"><img src="garden.jpg" alt="" loading="lazy"></div>
     <div class="card">
       <h3>Điều khiển tay</h3>
       <div class="muted">Thời gian chạy</div>
@@ -279,6 +288,12 @@ nav button.active{color:var(--leaf)}
       <div style="height:10px"></div>
       <div class="muted">Firmware: <b id="sFw">—</b> · ID: <b id="sId">—</b></div>
       <div style="height:12px"></div>
+      <button class="btn block" id="btnShare">Chia sẻ thiết bị cho người khác</button>
+      <div class="sharebox" id="shareBox">
+        <input class="in" id="shareLink" readonly>
+        <div class="muted" style="margin-top:6px;font-size:12px">Người nhận chỉ cần mở link là dùng được, không phải cài đặt gì. Ai có link đều điều khiển được máy này, nên chỉ gửi cho người tin cậy.</div>
+      </div>
+      <div style="height:8px"></div>
       <button class="btn ghost block" id="btnLogout">Đổi / thêm thiết bị</button>
     </div>
     <div class="card">
@@ -639,6 +654,14 @@ function loadCache(id){
   const c = store.get('tc_last_' + id, null); if (!c) return;
   S.state = c.state || null; S.stateAt = c.at || Date.now(); S.schedules = c.schedules || []; S.stale = !!S.state;
 }
+const BROKER_DEFAULT = 'wss://nfc1977f.ala.asia-southeast1.emqxsl.com:8084/mqtt';
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function pairText(x){ return JSON.stringify({ v: 1, u: x.u, d: x.d, n: x.n, p: x.p }); }
+function shareLink(x){
+  const web = /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
+  return web ? web + '#pair=' + b64e(pairText(x)) : pairText(x);   // trong APK: gửi mã để người nhận "Dán mã"
+}
 function parsePair(txt){
   let j; try{ j = JSON.parse(String(txt).trim()); }catch(e){ return null; }
   if (!j || j.v !== 1 || !/^wss?:\/\//.test(j.u || '') || !/^tc-[0-9a-f]{6}$/i.test(j.d || '') || !j.n || !j.p) return null;
@@ -695,7 +718,7 @@ function startLink(cfg, demo){
 }
 function showConnect(){
   const c = devs.cur() || {};
-  $('cfUrl').value = c.u || ''; $('cfUser').value = c.n || ''; $('cfPass').value = c.p || ''; $('cfDev').value = c.d || '';
+  $('cfUrl').value = c.u || BROKER_DEFAULT; $('cfUser').value = c.n || ''; $('cfPass').value = c.p || ''; $('cfDev').value = c.d || '';
   renderDevList();
   $('btnBack').style.display = S.link ? 'block' : 'none';
   $('mainView').style.display = 'none'; $('connectView').style.display = 'block';
@@ -733,6 +756,14 @@ document.addEventListener('click', e => {
     }
     case 'btnDemo': store.set('tc_mode', 'demo'); startLink(null, true); break;
     case 'btnLogout': showConnect(); break;
+    case 'btnShare': {
+      if (S.demo){ toast('Chế độ Demo không có gì để chia sẻ'); return; }
+      const x = devs.cur(); if (!x){ toast('Chưa có thiết bị'); return; }
+      const link = shareLink(x); $('shareBox').style.display = 'block'; $('shareLink').value = link;
+      if (navigator.share) navigator.share({ title: 'Tưới cây', text: 'Mở link để điều khiển máy tưới ' + x.d, url: /^http/.test(link) ? link : undefined }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Đã chép link'), () => {});
+      $('shareLink').select(); break;
+    }
     case 'btnBack': stopScan(); showMain(); break;
     case 'mOn': cmd('pump_on', { sec: S.selPreset }, 'Đã bật bơm ' + durTxt(S.selPreset)); break;
     case 'qOn': cmd('pump_on', { sec: 300 }, 'Đã bật bơm 5 phút'); break;
@@ -772,7 +803,10 @@ setInterval(() => { if (S.state) tick(); }, 500);
 setInterval(() => { if (S.state) render(); }, 15000);
 
 (function boot(){
-  const mode = store.get('tc_mode', null);
+  const m = location.hash.match(/#pair=([\w-]+)/);   // mở từ link chia sẻ
+  if (m){ history.replaceState(null, '', location.pathname + location.search);
+    try{ const x = parsePair(b64d(m[1])); if (x){ devs.add(x); store.set('tc_mode', 'mqtt'); } else toast('Link chia sẻ không hợp lệ'); }catch(e){ toast('Link chia sẻ không hợp lệ'); } }
+  const mode = m ? 'mqtt' : store.get('tc_mode', null);
   if (mode === 'demo') startLink(null, true);
   else if (devs.cur()) connectDevice(devs.cur());   // có thiết bị đã lưu → mở thẳng Tổng quan
   else showConnect();
